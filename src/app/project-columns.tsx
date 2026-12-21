@@ -11,19 +11,24 @@ const openSource: Project[] = [
 ];
 
 const work: Project[] = [
-  { name: "GetThingsOnline", detail: "Backend migration", href: "https://getthingsonline.co.uk/" },
-  { name: "Agreonpay", detail: "Agro-fintech" },
-  { name: "Proforms", detail: "Form builder" },
-  { name: "Octobersrich", detail: "Website", href: "https://octobersrich.vercel.app/" },
+  { name: "Edebooking" },
+  { name: "yizelearn" },
+  { name: "difiab" },
+  { name: "sonturk" },
+  { name: "veloautos" },
+  { name: "itrustrapidlogistics" },
+  { name: "vidodash" },
+  { name: "carswap" },
+  { name: "15+ more" },
 ];
 
 function ProjectColumn({ title, projects, reverse = false }: { title: string; projects: Project[]; reverse?: boolean }) {
-  const items = projects.slice(0, 7);
+  const items = reverse ? projects : projects.slice(0, 7);
   return (
     <section className="project-column" aria-label={title}>
       <h2>{title}</h2>
       <div className="project-window">
-        <div className={"project-track" + (reverse ? " project-track-reverse" : "")}>
+        <div className={"project-track" + (reverse ? " project-track-reverse" : "")} style={reverse ? { animationDuration: `${items.length * 4.75}s` } : undefined}>
           {[0, 1].map(copy => (
             <div key={copy} className="project-group" aria-hidden={copy === 1 ? true : undefined}>
               {items.map(project => {
