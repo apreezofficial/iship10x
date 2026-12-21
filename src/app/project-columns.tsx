@@ -1,4 +1,4 @@
-type Project = { name: string; href?: string; detail?: string };
+type Project = { name: string; href?: string };
 
 const openSource: Project[] = [
   { name: "darky", href: "https://github.com/apreezofficial/darky" },
@@ -11,14 +11,15 @@ const openSource: Project[] = [
 ];
 
 const work: Project[] = [
-  { name: "Edebooking" },
-  { name: "yizelearn" },
-  { name: "difiab" },
-  { name: "sonturk" },
-  { name: "veloautos" },
-  { name: "itrustrapidlogistics" },
-  { name: "vidodash" },
-  { name: "carswap" },
+  { name: "Edebooking", href: "https://edebooking.com" },
+  { name: "yizelearn", href: "https://yizelearn.com" },
+  { name: "difiab", href: "https://difiab.ng" },
+  { name: "sonturk", href: "https://sonturk.ng" },
+  { name: "veloautos", href: "https://veloautos.com" },
+  { name: "itrustrapidlogistics", href: "https://itrustrapidlogistics.com" },
+  { name: "vidodash", href: "https://vidodash.com" },
+  { name: "carswap", href: "https://carswap.ng" },
+  { name: "getjujo", href: "https://getjujo.com" },
   { name: "15+ more" },
 ];
 
@@ -28,11 +29,11 @@ function ProjectColumn({ title, projects, reverse = false }: { title: string; pr
     <section className="project-column" aria-label={title}>
       <h2>{title}</h2>
       <div className="project-window">
-        <div className={"project-track" + (reverse ? " project-track-reverse" : "")} style={reverse ? { animationDuration: `${items.length * 4.75}s` } : undefined}>
+        <div className={"project-track" + (reverse ? " project-track-reverse" : "")} style={{ animationDuration: `${items.length * 3}s` }}>
           {[0, 1].map(copy => (
             <div key={copy} className="project-group" aria-hidden={copy === 1 ? true : undefined}>
               {items.map(project => {
-                const content = <><span className="project-label">{project.name}</span>{project.detail && <span className="project-detail">{project.detail}</span>}{project.href && <span className="project-arrow" aria-hidden="true">↗</span>}</>;
+                const content = <span className="project-label">{project.name}</span>;
                 return project.href
                   ? <a className="project-card" key={project.name} href={project.href} target="_blank" rel="noreferrer" tabIndex={copy ? -1 : undefined}>{content}</a>
                   : <div className="project-card" key={project.name}>{content}</div>;
