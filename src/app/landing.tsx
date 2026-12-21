@@ -1,7 +1,32 @@
 "use client";
-import { useCallback, useEffect, useState, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 
 type Day = { date: string; count: number; level: number };
+const SWEEP_MS = 420;
+
+function ClockMultiplier({ tick }: { tick: () => void }) {
+  const [number, setNumber] = useState(2);
+  const [running, setRunning] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    let start: number | undefined;
+    let last = 2;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function animate(now: number) {
+      if (reduced) { setNumber(10); return; }
+      if (start === undefined) { start = now; setRunning(true); tick(); }
+      const progress = Math.min(1, (now - start) / SWEEP_MS);
+      const next = Math.min(10, 2 + Math.floor(progress * 8));
+      if (next !== last) { last = next; setNumber(next); tick(); }
+      if (progress < 1) frame = requestAnimationFrame(animate);
+    }
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [tick]);
+  return <span className={"multiplier" + (running ? " sweeping" : "")}>
+    <span className="clock-arm"><span className="digit">{number}x</span></span>
+  </span>;
+}
 export default function Landing() {
   const [days, setDays] = useState<Day[]>([]);
   const [year, setYear] = useState<number | null>(null);
@@ -11,8 +36,6 @@ export default function Landing() {
   const cellRefs = useRef(new Map<string, SVGGElement>());
   const soundEnabled = useRef(true);
   const lastHover = useRef(0);
-  const [number, setNumber] = useState(2);
-  const [done, setDone] = useState(false);
   const [flat, setFlat] = useState(false);
   const [selected, setSelected] = useState<Day | null>(null);
   const [activity, setActivity] = useState<{title:string;url:string;repo:string}[]>([]);
@@ -96,17 +119,7 @@ export default function Landing() {
     }).catch(() => { if (!controller.signal.aborted) setGraphStatus("error"); });
     return () => controller.abort();
   }, [year]);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { const skip = window.setTimeout(() => { setNumber(10); setDone(true); }, 0); return () => clearTimeout(skip); }
-    let n = 2;
-    const timer = window.setInterval(() => {
-      n++;
-      setNumber(n);
-      if (n === 10) { clearInterval(timer); setDone(true); }
-    }, 110);
-    return () => clearInterval(timer);
-  }, []);
-  useEffect(() => { playTick("clock"); }, [number, playTick]);
+  const clockTick = useCallback(() => playTick("clock"), [playTick]);
   const toggleSound = useCallback(async () => {
     if (soundEnabled.current) { soundEnabled.current = false; setSound(false); return; }
     soundEnabled.current = true;
@@ -174,7 +187,7 @@ export default function Landing() {
         })}
       </svg>
     </div>
-    <h1 className="wordmark" aria-label="i ship 10x">i ship <span className={"multiplier " + (done ? "settled" : "")}><span className="clock-arm" style={{ "--clock-angle": `${(10 - number) * 22.5}deg` } as CSSProperties}><span className="digit">{number}x</span></span></span></h1>
+    <h1 className="wordmark" aria-label="i ship 10x">i ship <ClockMultiplier tick={clockTick} /></h1>
     {selected && <aside className="activity-panel"><button onClick={()=>setSelected(null)} className="close-panel" aria-label="Close">×</button><h2>{new Date(selected.date + "T12:00:00Z").toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}</h2><p>{selected.count} contributions</p>{status==="loading"?<p>Loading…</p>:status==="error"?<p>GitHub activity unavailable.</p>:activity.length?activity.map(a=><a className="activity-item" key={a.url} href={a.url} target="_blank" rel="noreferrer"><small>{a.repo}</small><span>{a.title}</span></a>):<p>No matching public activity found.</p>}<p className="coverage">Public activity only. Some older or private activity may be unavailable.</p><a href={"https://github.com/apreezofficial?from="+selected.date+"&to="+selected.date}>View on GitHub ↗</a></aside>}
     <div className="controls">
       {year !== null && <button type="button" onClick={() => changeYear(null)} title="Return to the last 12 months">{year} ↺</button>}
