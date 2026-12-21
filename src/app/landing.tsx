@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState, useRef } from "react";
 
+import { ProjectColumns } from "./project-columns";
+
 type Day = { date: string; count: number; level: number };
 const SWEEP_MS = 760;
 const MULTIPLIER_STEPS = [2, 3, 6, 8, 10] as const;
@@ -188,7 +190,10 @@ export default function Landing() {
         })}
       </svg>
     </div>
-    <h1 className="wordmark" aria-label="i ship 10x">i ship <ClockMultiplier tick={clockTick} /></h1>
+    <div className="hero-content">
+      <h1 className="wordmark" aria-label="i ship 10x">i ship <ClockMultiplier tick={clockTick} /></h1>
+      <ProjectColumns />
+    </div>
     {selected && <aside className="activity-panel"><button onClick={()=>setSelected(null)} className="close-panel" aria-label="Close">×</button><h2>{new Date(selected.date + "T12:00:00Z").toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}</h2><p>{selected.count} contributions</p>{status==="loading"?<p>Loading…</p>:status==="error"?<p>GitHub activity unavailable.</p>:activity.length?activity.map(a=><a className="activity-item" key={a.url} href={a.url} target="_blank" rel="noreferrer"><small>{a.repo}</small><span>{a.title}</span></a>):<p>No matching public activity found.</p>}<p className="coverage">Public activity only. Some older or private activity may be unavailable.</p><a href={"https://github.com/apreezofficial?from="+selected.date+"&to="+selected.date}>View on GitHub ↗</a></aside>}
     <div className="controls">
       {year !== null && <button type="button" onClick={() => changeYear(null)} title="Return to the last 12 months">{year} ↺</button>}
