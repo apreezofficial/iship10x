@@ -103,7 +103,7 @@ export default function Landing() {
       n++;
       setNumber(n);
       if (n === 10) { clearInterval(timer); setDone(true); }
-    }, 260);
+    }, 110);
     return () => clearInterval(timer);
   }, []);
   useEffect(() => { playTick("clock"); }, [number, playTick]);
@@ -174,7 +174,7 @@ export default function Landing() {
         })}
       </svg>
     </div>
-    <h1 className="wordmark" aria-label="i ship 10x">i ship <span className={"multiplier " + (done ? "settled" : "")}><span className="clock-arm" style={{ "--clock-angle": `${(number - 10) * 22.5}deg` } as CSSProperties}><span className="digit">{number}x</span></span></span></h1>
+    <h1 className="wordmark" aria-label="i ship 10x">i ship <span className={"multiplier " + (done ? "settled" : "")}><span className="clock-arm" style={{ "--clock-angle": `${(10 - number) * 22.5}deg` } as CSSProperties}><span className="digit">{number}x</span></span></span></h1>
     {selected && <aside className="activity-panel"><button onClick={()=>setSelected(null)} className="close-panel" aria-label="Close">×</button><h2>{new Date(selected.date + "T12:00:00Z").toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}</h2><p>{selected.count} contributions</p>{status==="loading"?<p>Loading…</p>:status==="error"?<p>GitHub activity unavailable.</p>:activity.length?activity.map(a=><a className="activity-item" key={a.url} href={a.url} target="_blank" rel="noreferrer"><small>{a.repo}</small><span>{a.title}</span></a>):<p>No matching public activity found.</p>}<p className="coverage">Public activity only. Some older or private activity may be unavailable.</p><a href={"https://github.com/apreezofficial?from="+selected.date+"&to="+selected.date}>View on GitHub ↗</a></aside>}
     <div className="controls">
       {year !== null && <button type="button" onClick={() => changeYear(null)} title="Return to the last 12 months">{year} ↺</button>}
