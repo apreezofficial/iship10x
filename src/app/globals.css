@@ -12,9 +12,9 @@ body { margin: 0; background: #000; color: #f5f5f5; }
    The lettering stays upright and lands exactly on its usual baseline. */
 .clock-arm { display: block; --arc-radius: .85em; transform-origin: calc(50% + var(--arc-radius)) 50%; transform: rotate(180deg); }
 .digit { display: block; transform-origin: center; transform: rotate(-180deg); }
-.sweeping .clock-arm { animation: clock-sweep 420ms linear both; }
-.sweeping .digit { animation: clock-counter 420ms linear both; }
-.sweeping { animation: settle 250ms 420ms both; }
+.sweeping .clock-arm { animation: clock-sweep 760ms linear both; }
+.sweeping .digit { animation: clock-counter 760ms linear both; }
+.sweeping { animation: settle 250ms 760ms both; }
 @keyframes clock-sweep { from { transform: rotate(180deg); } to { transform: rotate(0deg); } }
 @keyframes clock-counter { from { transform: rotate(-180deg); } to { transform: rotate(0deg); } }
 @media (max-width: 600px) { .clock-arm { --arc-radius: .45em; } }
