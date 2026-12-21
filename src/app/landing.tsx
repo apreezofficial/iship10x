@@ -7,6 +7,16 @@ export default function Landing() {
   const [number, setNumber] = useState(2);
   const [done, setDone] = useState(false);
   const [flat, setFlat] = useState(false);
+  const [selected, setSelected] = useState<Day | null>(null);
+  const [activity, setActivity] = useState<{title:string;url:string;repo:string}[]>([]);
+  const [status, setStatus] = useState("");
+  useEffect(() => {
+    if (!selected) return;
+    const controller = new AbortController();
+    fetch("/api/activity?date="+selected.date,{signal:controller.signal}).then(async r=>{if(!r.ok) throw new Error();setActivity(await r.json());setStatus("ready");}).catch(()=>{if(!controller.signal.aborted)setStatus("error");});
+    return ()=>controller.abort();
+  },[selected]);
+  function choose(d:Day){setActivity([]);setStatus("loading");setSelected(d);}
   const [sound, setSound] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   useEffect(() => {
@@ -43,22 +53,25 @@ export default function Landing() {
   const cells = days.map((day, i) => ({ ...day, week: Math.floor((i + offset) / 7), row: (i + offset) % 7 }));
   const colors = ["#161c19", "#0e4429", "#006d32", "#26a641", "#39d353"];
   return <main className="landing">
-    <div className={"graph-background " + (flat ? "flat" : "")} aria-hidden="true">
+    <div className={"graph-background " + (flat ? "flat" : "")} >
       <svg viewBox={flat ? "0 0 850 145" : "0 0 850 340"} className="contribution-graph">
         {cells.slice().sort((a,b) => a.row-b.row || a.week-b.week).map(d => {
           const x = 25 + d.week * 14 + (flat ? 0 : d.row * 8);
           const y = flat ? 25 + d.row * 14 : 105 + d.week * 2.6 + d.row * 9;
           const h = d.count ? 5 + Math.min(72, Math.sqrt(d.count) * 9) : 2;
           const c = colors[Math.max(0, Math.min(4, d.level))];
-          return flat ? <rect key={d.date} x={x} y={y} width="11" height="11" rx="2" fill={c}/> : <g key={d.date}>
+          return <g key={d.date} className="day-cell" role="button" tabIndex={0} aria-label={d.date+": "+d.count+" contributions"} onClick={()=>choose(d)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(d);}}}><title>{d.date} · {d.count} contributions</title>{flat ? <rect x={x} y={y} width="11" height="11" rx="2" fill={c}/> : <g>
             <path d={`M${x} ${y-h} l10 2 v${h} l-10 -2 Z`} fill={c}/>
             <path d={`M${x+10} ${y-h+2} l7 -5 v${h} l-7 5 Z`} fill={c} opacity=".62"/>
             <path d={`M${x} ${y-h} l7 -5 10 2 -7 5 Z`} fill={c} stroke="#ffffff" strokeOpacity=".08"/>
-          </g>;
+          </g>}</g>;
         })}
       </svg>
     </div>
     <h1 className="wordmark" aria-label="i ship 10x">i ship <span className={"multiplier " + (done ? "settled" : "")}><span key={number} className="digit">{number}x</span></span></h1>
+    <header className="identity"><a href="https://github.com/apreezofficial">@apreezofficial</a><small>PERSONAL SHIPPING LOG</small></header>
+    <div className="graph-meta">{days.reduce((a,d)=>a+d.count,0).toLocaleString()} contributions · {days.filter(d=>d.count>0).length} active days {!days.length && "· data loading or unavailable"}</div>
+    {selected && <aside className="activity-panel"><button onClick={()=>setSelected(null)} className="close-panel" aria-label="Close">×</button><small>DAILY ACTIVITY</small><h2>{selected.date}</h2><p>{selected.count} contributions</p>{status==="loading"?<p>Loading…</p>:status==="error"?<p>GitHub activity unavailable.</p>:activity.length?activity.map(a=><a className="activity-item" key={a.url} href={a.url} target="_blank" rel="noreferrer"><small>{a.repo}</small><span>{a.title}</span></a>):<p>No matching public activity found.</p>}<p>Public activity only; older events and private commits may be missing.</p><a href={"https://github.com/apreezofficial?from="+selected.date+"&to="+selected.date}>View on GitHub ↗</a></aside>}
     <div className="controls">
       <button type="button" onClick={() => setFlat(v => !v)} aria-label="Toggle contribution graph view">{flat ? "3D" : "2D"}</button>
       <button type="button" onClick={toggleSound} aria-pressed={sound}>{sound ? "sound on" : "sound off"}</button>

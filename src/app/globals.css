@@ -16,3 +16,14 @@ body { margin: 0; background: #000; color: #f5f5f5; }
 .controls button { cursor: pointer; background: transparent; border: 0; color: inherit; }
 .controls button:hover, .controls button:focus-visible { color: white; }
 @media (prefers-reduced-motion: reduce) { .digit, .settled { animation: none; } }
+
+.landing {grid-template-rows:1fr auto auto 1fr;gap:1rem;background:radial-gradient(ellipse at 50% 65%,#071b10,#000 65%)}
+.wordmark{grid-row:2;z-index:1;font-size:clamp(3rem,9vw,7rem)}
+.graph-background{grid-row:3;position:relative;inset:auto;width:min(1100px,100%);overflow-x:auto;z-index:0;opacity:1;mask-image:none}
+.contribution-graph,.graph-background.flat .contribution-graph{width:100%;min-width:700px;transform:none}
+.day-cell{cursor:pointer;outline:none}.day-cell:hover,.day-cell:focus-visible{filter:brightness(1.8) drop-shadow(0 0 4px #39d353)}
+.identity{position:absolute;top:2rem;left:2rem;display:grid;gap:.5rem;font:13px monospace;color:#aaa}.identity small,.activity-panel small{color:#73a481;letter-spacing:.12em;font:10px monospace}
+.graph-meta{grid-row:4;align-self:start;font:12px monospace;color:#80c798}
+.controls button{border:1px solid #263b2d;padding:.55rem .8rem;border-radius:8px}
+.activity-panel{position:fixed;right:1rem;top:1rem;bottom:1rem;width:min(390px,calc(100% - 2rem));overflow:auto;z-index:5;background:#101612;border:1px solid #294331;border-radius:18px;padding:1.5rem;box-shadow:0 20px 80px #000a;font:14px system-ui}
+.activity-panel h2{font-size:24px;margin:1rem 0}.activity-panel p{margin:1rem 0;color:#a6b3a9}.activity-panel a{color:#80e49d}.close-panel{float:right;font-size:25px;cursor:pointer}.activity-item{display:grid;gap:.5rem;padding:1rem 0;border-top:1px solid #263b2d}.activity-item span{color:#eee;overflow-wrap:anywhere}
