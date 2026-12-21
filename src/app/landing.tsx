@@ -1,9 +1,16 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 
 type Day = { date: string; count: number; level: number };
 export default function Landing() {
   const [days, setDays] = useState<Day[]>([]);
+  const [year, setYear] = useState<number | null>(null);
+  const [focusedDate, setFocusedDate] = useState<string | null>(null);
+  const [help, setHelp] = useState(false);
+  const [graphStatus, setGraphStatus] = useState<"loading" | "ready" | "error">("loading");
+  const cellRefs = useRef(new Map<string, SVGGElement>());
+  const soundEnabled = useRef(false);
+  const lastHover = useRef(0);
   const [number, setNumber] = useState(2);
   const [done, setDone] = useState(false);
   const [flat, setFlat] = useState(false);
@@ -16,20 +23,51 @@ export default function Landing() {
     fetch("/api/activity?date="+selected.date,{signal:controller.signal}).then(async r=>{if(!r.ok) throw new Error();const items = await r.json(); if (!controller.signal.aborted) { setActivity(items); setStatus("ready"); }}).catch(()=>{if(!controller.signal.aborted)setStatus("error");});
     return ()=>controller.abort();
   },[selected]);
-  function choose(d: Day) { if (selected?.date === d.date) return; setActivity([]); setStatus("loading"); setSelected(d); }
-  useEffect(() => {
-    if (!selected) return;
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setSelected(null); };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [selected]);
   const [sound, setSound] = useState(false);
   const audio = useRef<AudioContext | null>(null);
+  const playTick = useCallback((kind: "hover" | "select" | "clock" = "select") => {
+    const ctx = audio.current;
+    if (!soundEnabled.current || !ctx || ctx.state !== "running") return;
+    if (kind === "hover") {
+      if (ctx.currentTime - lastHover.current < .07) return;
+      lastHover.current = ctx.currentTime;
+    }
+    const t = ctx.currentTime;
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.type = "triangle";
+    oscillator.frequency.setValueAtTime(kind === "select" ? 950 : 1600, t);
+    oscillator.frequency.exponentialRampToValueAtTime(kind === "select" ? 160 : 340, t + .035);
+    gain.gain.setValueAtTime(kind === "hover" ? .018 : .065, t);
+    gain.gain.exponentialRampToValueAtTime(.0001, t + .048);
+    oscillator.connect(gain); gain.connect(ctx.destination);
+    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+    oscillator.start(t); oscillator.stop(t + .05);
+  }, []);
+
+  const choose = useCallback((day: Day, audible = true) => {
+    if (audible) playTick();
+    setFocusedDate(day.date);
+    if (selected?.date === day.date) return;
+    setActivity([]); setStatus("loading"); setSelected(day);
+  }, [selected, playTick]);
+
+  const changeYear = useCallback((next: number | null) => {
+    if (next === year) return;
+    playTick();
+    setDays([]); setSelected(null); setFocusedDate(null); setGraphStatus("loading"); setYear(next);
+  }, [year, playTick]);
+
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/contributions", { signal: controller.signal }).then(r => r.ok ? r.json() : []).then(setDays).catch(() => {});
+    const url = "/api/contributions" + (year === null ? "" : "?year=" + year);
+    fetch(url, { signal: controller.signal }).then(async r => {
+      if (!r.ok) throw new Error("Unavailable");
+      const data: Day[] = await r.json();
+      if (!controller.signal.aborted) { setDays(data); setGraphStatus("ready"); }
+    }).catch(() => { if (!controller.signal.aborted) setGraphStatus("error"); });
     return () => controller.abort();
-  }, []);
+  }, [year]);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { const skip = window.setTimeout(() => { setNumber(10); setDone(true); }, 0); return () => clearTimeout(skip); }
     let n = 2;
@@ -40,21 +78,57 @@ export default function Landing() {
     }, 230);
     return () => clearInterval(timer);
   }, []);
+  useEffect(() => { playTick("clock"); }, [number, playTick]);
+  const toggleSound = useCallback(async () => {
+    if (soundEnabled.current) { soundEnabled.current = false; setSound(false); return; }
+    try {
+      audio.current ??= new AudioContext();
+      await audio.current.resume();
+      soundEnabled.current = true; setSound(true); playTick();
+    } catch { /* Sound is optional and may be blocked by the browser. */ }
+  }, [playTick]);
+  useEffect(() => () => { soundEnabled.current = false; void audio.current?.close(); audio.current = null; }, []);
+  const activeDate = focusedDate ?? days.at(-1)?.date ?? null;
+  const move = useCallback((key: string) => {
+    if (!days.length) return;
+    const current = Math.max(0, days.findIndex(day => day.date === activeDate));
+    const delta = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }[key] ?? 0;
+    const index = key === "Home" ? 0 : key === "End" ? days.length - 1 : Math.max(0, Math.min(days.length - 1, current + delta));
+    const next = days[index];
+    setFocusedDate(next.date);
+    cellRefs.current.get(next.date)?.focus({ preventScroll: true });
+    if (next.date !== activeDate) {
+      playTick("hover");
+      if (selected) choose(next, false);
+    }
+  }, [days, activeDate, selected, choose, playTick]);
   useEffect(() => {
-    const ctx = audio.current;
-    if (!sound || !ctx || ctx.state !== "running") return;
-    const osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.type = "triangle"; osc.frequency.setValueAtTime(1400, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(350, ctx.currentTime + .045);
-    gain.gain.setValueAtTime(.065, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .055);
-    osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + .06);
-  }, [number, sound]);
-  async function toggleSound() {
-    if (sound) { setSound(false); return; }
-    try { audio.current ??= new AudioContext(); await audio.current.resume(); setSound(true); } catch {}
-  }
-  useEffect(() => () => { void audio.current?.close(); audio.current = null; }, []);
+    function handleKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || (event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)))) return;
+      const key = event.key;
+      if (key === "Escape") { setSelected(null); setHelp(false); return; }
+      if (key === "?") { event.preventDefault(); setHelp(v => !v); return; }
+      if (key.toLowerCase() === "m" && !event.repeat) { event.preventDefault(); void toggleSound(); return; }
+      if (key.toLowerCase() === "v" && !event.repeat) { event.preventDefault(); setFlat(v => !v); playTick(); return; }
+      if (key === "[" || key === "]") {
+        event.preventDefault();
+        const currentYear = new Date().getUTCFullYear();
+        if (key === "[") changeYear(Math.max(2008, (year ?? currentYear) - 1));
+        else if (year !== null) changeYear(year + 1 >= currentYear ? null : year + 1);
+        return;
+      }
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(key)) {
+        if (event.target instanceof Element && event.target.closest(".activity-panel")) return;
+        event.preventDefault(); move(key); return;
+      }
+      if (key === "Enter" && !(event.target instanceof Element && event.target.closest("button,a,[role=button]"))) {
+        const day = days.find(d => d.date === activeDate);
+        if (day) { event.preventDefault(); choose(day); }
+      }
+    }
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [activeDate, days, year, changeYear, move, choose, toggleSound, playTick]);
   const offset = days.length ? new Date(days[0].date + "T00:00:00Z").getUTCDay() : 0;
   const cells = days.map((day, i) => ({ ...day, week: Math.floor((i + offset) / 7), row: (i + offset) % 7 }));
   const colors = ["#161c19", "#0e4429", "#006d32", "#26a641", "#39d353"];
@@ -66,7 +140,7 @@ export default function Landing() {
           const y = flat ? 25 + d.row * 14 : 105 + d.week * 2.6 + d.row * 9;
           const h = d.count ? 5 + Math.min(72, Math.sqrt(d.count) * 9) : 2;
           const c = colors[Math.max(0, Math.min(4, d.level))];
-          return <g key={d.date} className="day-cell" role="button" aria-pressed={selected?.date === d.date} tabIndex={0} aria-label={d.date+": "+d.count+" contributions"} onClick={()=>choose(d)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(d);}}}><title>{d.date} · {d.count} contributions</title>{flat ? <rect x={x} y={y} width="11" height="11" rx="2" fill={c}/> : <g>
+          return <g key={d.date} className="day-cell" role="button" aria-pressed={selected?.date === d.date} tabIndex={activeDate === d.date ? 0 : -1} ref={element => { if (element) cellRefs.current.set(d.date, element); else cellRefs.current.delete(d.date); }} onFocus={() => setFocusedDate(d.date)} onPointerEnter={event => { if (event.pointerType === "mouse") playTick("hover"); }} aria-label={d.date+": "+d.count+" contributions"} onClick={()=>choose(d)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(d);}}}><title>{d.date} · {d.count} contributions</title>{flat ? <rect x={x} y={y} width="11" height="11" rx="2" fill={c}/> : <g>
             <path d={`M${x} ${y-h} l10 2 v${h} l-10 -2 Z`} fill={c}/>
             <path d={`M${x+10} ${y-h+2} l7 -5 v${h} l-7 5 Z`} fill={c} opacity=".62"/>
             <path d={`M${x} ${y-h} l7 -5 10 2 -7 5 Z`} fill={c} stroke="#ffffff" strokeOpacity=".08"/>
@@ -77,8 +151,17 @@ export default function Landing() {
     <h1 className="wordmark" aria-label="i ship 10x">i ship <span className={"multiplier " + (done ? "settled" : "")}><span key={number} className="digit">{number}x</span></span></h1>
     {selected && <aside className="activity-panel"><button onClick={()=>setSelected(null)} className="close-panel" aria-label="Close">×</button><h2>{new Date(selected.date + "T12:00:00Z").toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}</h2><p>{selected.count} contributions</p>{status==="loading"?<p>Loading…</p>:status==="error"?<p>GitHub activity unavailable.</p>:activity.length?activity.map(a=><a className="activity-item" key={a.url} href={a.url} target="_blank" rel="noreferrer"><small>{a.repo}</small><span>{a.title}</span></a>):<p>No matching public activity found.</p>}<p className="coverage">Public activity only. Some older or private activity may be unavailable.</p><a href={"https://github.com/apreezofficial?from="+selected.date+"&to="+selected.date}>View on GitHub ↗</a></aside>}
     <div className="controls">
-      <button type="button" onClick={() => setFlat(v => !v)} aria-label="Toggle contribution graph view">{flat ? "3D" : "2D"}</button>
-      <button type="button" onClick={toggleSound} aria-pressed={sound}>{sound ? "sound on" : "sound off"}</button>
+      {year !== null && <button type="button" onClick={() => changeYear(null)} title="Return to the last 12 months">{year} ↺</button>}
+      {graphStatus === "error" && <span role="status">Graph unavailable</span>}
+      {graphStatus === "loading" && year !== null && <span role="status">Loading…</span>}
+      <button type="button" onClick={() => { setFlat(v => !v); playTick(); }} aria-label="Toggle contribution graph view" title="Change view (V)">{flat ? "3D" : "2D"}</button>
+      <button type="button" onClick={toggleSound} aria-pressed={sound} title="Toggle sound (M)">{sound ? "sound on" : "sound off"}</button>
+      <button type="button" onClick={() => setHelp(v => !v)} aria-expanded={help} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
     </div>
+    {help && <aside className="shortcut-panel" aria-label="Keyboard shortcuts">
+      <button className="close-panel" onClick={() => setHelp(false)} aria-label="Close shortcuts">×</button>
+      <h2>Keyboard shortcuts</h2>
+      <dl><div><dt>↑ / ↓</dt><dd>Previous / next day</dd></div><div><dt>← / →</dt><dd>Previous / next week</dd></div><div><dt>Home / End</dt><dd>First / last day</dd></div><div><dt>[ / ]</dt><dd>Previous / next year</dd></div><div><dt>Enter / Esc</dt><dd>Open / close daily log</dd></div><div><dt>M</dt><dd>Toggle sound</dd></div><div><dt>V</dt><dd>Toggle 2D / 3D</dd></div></dl>
+    </aside>}
   </main>;
 }

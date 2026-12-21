@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const year = new URL(request.url).searchParams.get("year");
+  if (year !== null && (!/^\d{4}$/.test(year) || Number(year) < 2008 || Number(year) > new Date().getUTCFullYear())) return NextResponse.json([], { status: 400 });
+  const url = "https://github.com/users/apreezofficial/contributions" + (year ? "?from=" + year + "-01-01&to=" + year + "-12-31" : "");
   try {
-    const response = await fetch("https://github.com/users/apreezofficial/contributions", { next: { revalidate: 3600 }, headers: { Accept: "text/html" } });
+    const response = await fetch(url, { next: { revalidate: 3600 }, headers: { Accept: "text/html" } });
     if (!response.ok) throw new Error("GitHub unavailable");
     const html = await response.text();
     const days = [...html.matchAll(/<td\b[^>]*data-date="[^"]+"[^>]*>/g)].map(([tag]) => {
