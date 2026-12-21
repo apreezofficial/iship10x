@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef, type CSSProperties } from "react";
 
 type Day = { date: string; count: number; level: number };
 export default function Landing() {
@@ -9,7 +9,7 @@ export default function Landing() {
   const [help, setHelp] = useState(false);
   const [graphStatus, setGraphStatus] = useState<"loading" | "ready" | "error">("loading");
   const cellRefs = useRef(new Map<string, SVGGElement>());
-  const soundEnabled = useRef(false);
+  const soundEnabled = useRef(true);
   const lastHover = useRef(0);
   const [number, setNumber] = useState(2);
   const [done, setDone] = useState(false);
@@ -23,7 +23,7 @@ export default function Landing() {
     fetch("/api/activity?date="+selected.date,{signal:controller.signal}).then(async r=>{if(!r.ok) throw new Error();const items = await r.json(); if (!controller.signal.aborted) { setActivity(items); setStatus("ready"); }}).catch(()=>{if(!controller.signal.aborted)setStatus("error");});
     return ()=>controller.abort();
   },[selected]);
-  const [sound, setSound] = useState(false);
+  const [sound, setSound] = useState(true);
   const audio = useRef<AudioContext | null>(null);
   const playTick = useCallback((kind: "hover" | "select" | "clock" = "select") => {
     const ctx = audio.current;
@@ -44,6 +44,34 @@ export default function Landing() {
     oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
     oscillator.start(t); oscillator.stop(t + .05);
   }, []);
+
+  const unlockAudio = useCallback(async () => {
+    if (!soundEnabled.current) return;
+    try {
+      audio.current ??= new AudioContext();
+      const context = audio.current;
+      if (context.state !== "running") await context.resume();
+    } catch { /* Audio may be blocked until the first user gesture. */ }
+  }, []);
+
+  // Enabled by default. Attempt autoplay, then unlock on a genuine gesture
+  // on browsers that require transient user activation.
+  useEffect(() => {
+    void unlockAudio();
+    const unlock = () => {
+      if (!soundEnabled.current || audio.current?.state === "running") return;
+      void unlockAudio().then(() => playTick());
+    };
+    window.addEventListener("pointerdown", unlock, true);
+    window.addEventListener("keydown", unlock, true);
+    return () => {
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+      const context = audio.current;
+      audio.current = null;
+      if (context && context.state !== "closed") void context.close().catch(() => {});
+    };
+  }, [unlockAudio, playTick]);
 
   const choose = useCallback((day: Day, audible = true) => {
     if (audible) playTick();
@@ -75,19 +103,17 @@ export default function Landing() {
       n++;
       setNumber(n);
       if (n === 10) { clearInterval(timer); setDone(true); }
-    }, 230);
+    }, 260);
     return () => clearInterval(timer);
   }, []);
   useEffect(() => { playTick("clock"); }, [number, playTick]);
   const toggleSound = useCallback(async () => {
     if (soundEnabled.current) { soundEnabled.current = false; setSound(false); return; }
-    try {
-      audio.current ??= new AudioContext();
-      await audio.current.resume();
-      soundEnabled.current = true; setSound(true); playTick();
-    } catch { /* Sound is optional and may be blocked by the browser. */ }
-  }, [playTick]);
-  useEffect(() => () => { soundEnabled.current = false; void audio.current?.close(); audio.current = null; }, []);
+    soundEnabled.current = true;
+    setSound(true);
+    await unlockAudio();
+    playTick();
+  }, [playTick, unlockAudio]);
   const activeDate = focusedDate ?? days.at(-1)?.date ?? null;
   const move = useCallback((key: string) => {
     if (!days.length) return;
@@ -148,7 +174,7 @@ export default function Landing() {
         })}
       </svg>
     </div>
-    <h1 className="wordmark" aria-label="i ship 10x">i ship <span className={"multiplier " + (done ? "settled" : "")}><span key={number} className="digit">{number}x</span></span></h1>
+    <h1 className="wordmark" aria-label="i ship 10x">i ship <span className={"multiplier " + (done ? "settled" : "")}><span className="clock-arm" style={{ "--clock-angle": `${(number - 10) * 22.5}deg` } as CSSProperties}><span className="digit">{number}x</span></span></span></h1>
     {selected && <aside className="activity-panel"><button onClick={()=>setSelected(null)} className="close-panel" aria-label="Close">×</button><h2>{new Date(selected.date + "T12:00:00Z").toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}</h2><p>{selected.count} contributions</p>{status==="loading"?<p>Loading…</p>:status==="error"?<p>GitHub activity unavailable.</p>:activity.length?activity.map(a=><a className="activity-item" key={a.url} href={a.url} target="_blank" rel="noreferrer"><small>{a.repo}</small><span>{a.title}</span></a>):<p>No matching public activity found.</p>}<p className="coverage">Public activity only. Some older or private activity may be unavailable.</p><a href={"https://github.com/apreezofficial?from="+selected.date+"&to="+selected.date}>View on GitHub ↗</a></aside>}
     <div className="controls">
       {year !== null && <button type="button" onClick={() => changeYear(null)} title="Return to the last 12 months">{year} ↺</button>}
