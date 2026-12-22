@@ -8,16 +8,25 @@ body { margin: 0; background: #000; color: #f5f5f5; }
 .graph-background.flat .contribution-graph { transform: scale(1.5); }
 .wordmark { margin: 0; font-family: var(--font-handwritten), cursive; font-size: clamp(3rem, 11vw, 8rem); font-weight: 600; line-height: 1.15; white-space: nowrap; text-shadow: 0 3px 25px #000, 0 0 45px #000; display: flex; align-items: baseline; gap: .22em; }
 .multiplier { display: inline-grid; width: 1.65em; }
-/* Sweep over the multiplier along the upper half of a circle.
-   The lettering stays upright and lands exactly on its usual baseline. */
-.clock-arm { display: block; --arc-radius: .85em; transform-origin: calc(50% + var(--arc-radius)) 50%; transform: rotate(180deg); }
-.digit { display: block; transform-origin: center; transform: rotate(-180deg); }
+/* Trace the clockwise-style path from below, around the right, then home.
+   Translations keep the multiplier upright without moving the wordmark. */
+.clock-arm { display: block; --arc-radius: .85em; --arc-depth: .72em; transform: translate(0,var(--arc-depth)); }
+.digit { display: block; }
 .sweeping .clock-arm { animation: clock-sweep 760ms linear both; }
-.sweeping .digit { animation: clock-counter 760ms linear both; }
 .sweeping { animation: settle 250ms 760ms both; }
-@keyframes clock-sweep { from { transform: rotate(180deg); } to { transform: rotate(0deg); } }
-@keyframes clock-counter { from { transform: rotate(-180deg); } to { transform: rotate(0deg); } }
-@media (max-width: 600px) { .clock-arm { --arc-radius: .45em; } }
+@keyframes clock-sweep {
+  0% { transform: translate(0,var(--arc-depth)); }
+  12% { transform: translate(calc(var(--arc-radius) * .3),calc(var(--arc-depth) * .92)); }
+  24% { transform: translate(calc(var(--arc-radius) * .67),calc(var(--arc-depth) * .65)); }
+  33.333% { transform: translate(calc(var(--arc-radius) * .84),calc(var(--arc-depth) * .34)); }
+  48% { transform: translate(var(--arc-radius),calc(var(--arc-depth) * -.06)); }
+  58% { transform: translate(calc(var(--arc-radius) * .93),calc(var(--arc-depth) * -.37)); }
+  66.667% { transform: translate(calc(var(--arc-radius) * .73),calc(var(--arc-depth) * -.51)); }
+  80% { transform: translate(calc(var(--arc-radius) * .44),calc(var(--arc-depth) * -.46)); }
+  90% { transform: translate(calc(var(--arc-radius) * .18),calc(var(--arc-depth) * -.25)); }
+  100% { transform: translate(0,0); }
+}
+@media (max-width: 600px) { .clock-arm { --arc-radius: .48em; --arc-depth: .58em; } }
 @keyframes settle { 0%,100% { transform: translateX(0); } 25% { transform: translateX(.14em); } 48% { transform: translateX(-.09em); } 70% { transform: translateX(.04em); } 85% { transform: translateX(-.015em); } }
 .controls { position: absolute; bottom: 1.5rem; right: 1.5rem; display: flex; gap: 1rem; font: 11px system-ui; color: #777; }
 .controls button { cursor: pointer; background: transparent; border: 0; color: inherit; }

@@ -5,7 +5,7 @@ import { ProjectColumns } from "./project-columns";
 
 type Day = { date: string; count: number; level: number };
 const SWEEP_MS = 760;
-const MULTIPLIER_STEPS = [2, 3, 6, 8, 10] as const;
+const MULTIPLIER_STEPS = [2, 5, 9, 10] as const;
 
 function ClockMultiplier({ tick }: { tick: () => void }) {
   const [number, setNumber] = useState(2);
@@ -19,7 +19,7 @@ function ClockMultiplier({ tick }: { tick: () => void }) {
       if (reduced) { setNumber(10); return; }
       if (start === undefined) { start = now; setRunning(true); tick(); }
       const progress = Math.min(1, (now - start) / SWEEP_MS);
-      const next = MULTIPLIER_STEPS[Math.min(4, Math.floor(progress * 4))];
+      const next = MULTIPLIER_STEPS[Math.min(MULTIPLIER_STEPS.length - 1, Math.floor(progress * (MULTIPLIER_STEPS.length - 1)))];
       if (next !== last) { last = next; setNumber(next); tick(); }
       if (progress < 1) frame = requestAnimationFrame(animate);
     }
