@@ -1,8 +1,21 @@
 type Project = { name: string; href?: string };
 
 const openSource: Project[] = [
+  { name: "drer", href: "https://github.com/apreezofficial/drer" },
+  { name: "apsoundly", href: "https://github.com/apreezofficial/apsoundly" },
   { name: "darky", href: "https://github.com/apreezofficial/darky" },
   { name: "pillow-php", href: "https://github.com/apreezofficial/pillow-php" },
+  { name: "aidetector", href: "https://github.com/apreezofficial/aidetector" },
+  { name: "zeroth-ai", href: "https://github.com/apreezofficial/zeroth-ai" },
+  { name: "bgremoved", href: "https://github.com/apreezofficial/bgremoved" },
+  { name: "jidosaap", href: "https://github.com/apreezofficial/jidosaap" },
+  { name: "dirty-type", href: "https://github.com/apreezofficial/dirty-type" },
+  { name: "devdrawer", href: "https://github.com/apreezofficial/devdrawer" },
+  { name: "iloveclean", href: "https://github.com/apreezofficial/iloveclean" },
+  { name: "autchat", href: "https://github.com/apreezofficial/autchat" },
+  { name: "spoweb", href: "https://github.com/apreezofficial/spoweb" },
+  { name: "ihatepdfs", href: "https://github.com/apreezofficial/ihatepdfs" },
+  { name: "apanalytics", href: "https://github.com/apreezofficial/ap-analytics" },
   { name: "dev-gems", href: "https://github.com/apreezofficial/dev-gems" },
   { name: "invoice-script", href: "https://github.com/apreezofficial/invoice-script" },
   { name: "myroadmaps", href: "https://github.com/apreezofficial/myroadmaps" },
@@ -24,7 +37,7 @@ const work: Project[] = [
 ];
 
 function ProjectColumn({ title, projects, reverse = false }: { title: string; projects: Project[]; reverse?: boolean }) {
-  const items = reverse ? projects : projects.slice(0, 7);
+  const items = projects;
   return (
     <section className="project-column" aria-label={title}>
       <h2>{title}</h2>
