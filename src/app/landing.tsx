@@ -173,7 +173,7 @@ export default function Landing() {
   }, [activeDate, days, year, changeYear, move, choose, toggleSound, playTick]);
   const offset = days.length ? new Date(days[0].date + "T00:00:00Z").getUTCDay() : 0;
   const cells = days.map((day, i) => ({ ...day, week: Math.floor((i + offset) / 7), row: (i + offset) % 7 }));
-  const colors = ["#161c19", "#0e4429", "#006d32", "#26a641", "#39d353"];
+  const colors = ["var(--contribution-0)", "var(--contribution-1)", "var(--contribution-2)", "var(--contribution-3)", "var(--contribution-4)"];
   return <main className="landing">
     <div className={"graph-background " + (flat ? "flat" : "")} >
       <svg viewBox={flat ? "0 0 850 145" : "0 0 850 340"} className="contribution-graph">
@@ -185,7 +185,7 @@ export default function Landing() {
           return <g key={d.date} className="day-cell" role="button" aria-pressed={selected?.date === d.date} tabIndex={activeDate === d.date ? 0 : -1} ref={element => { if (element) cellRefs.current.set(d.date, element); else cellRefs.current.delete(d.date); }} onFocus={() => setFocusedDate(d.date)} onPointerEnter={event => { if (event.pointerType === "mouse") playTick("hover"); }} aria-label={d.date+": "+d.count+" contributions"} onClick={()=>choose(d)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(d);}}}><title>{d.date} · {d.count} contributions</title>{flat ? <rect x={x} y={y} width="11" height="11" rx="2" fill={c}/> : <g>
             <path d={`M${x} ${y-h} l10 2 v${h} l-10 -2 Z`} fill={c}/>
             <path d={`M${x+10} ${y-h+2} l7 -5 v${h} l-7 5 Z`} fill={c} opacity=".62"/>
-            <path d={`M${x} ${y-h} l7 -5 10 2 -7 5 Z`} fill={c} stroke="#ffffff" strokeOpacity=".08"/>
+            <path d={`M${x} ${y-h} l7 -5 10 2 -7 5 Z`} fill={c} stroke="var(--graph-stroke)" strokeOpacity=".08"/>
           </g>}</g>;
         })}
       </svg>
