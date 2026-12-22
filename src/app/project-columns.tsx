@@ -63,5 +63,10 @@ export function ProjectColumns() {
   return <div className="project-columns">
     <ProjectColumn title="open source" projects={openSource} />
     <ProjectColumn title="work" projects={work} reverse />
+    <a className="hire-link" href="https://www.preciousadedokun.com.ng/contact" target="_blank" rel="noreferrer">
+      <svg className="hire-spark" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></svg>
+      <span>hire me</span>
+      <svg className="hire-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>
+    </a>
   </div>;
 }
