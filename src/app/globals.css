@@ -73,12 +73,10 @@ a.project-card:hover, a.project-card:focus-visible { color: #fff; text-decoratio
 
 /* Contact link stays inside the absolutely positioned project streams. */
 .project-columns { row-gap: .45rem; }
-.hire-link { grid-column: 1 / -1; justify-self: center; display: inline-flex; gap: .4rem; align-items: center; padding: .15rem .5rem; text-decoration: none; font-family: var(--font-handwritten), cursive; font-size: 2rem; font-weight: 600; line-height: 1.1; color: #f0f4ef; transition: color .22s ease; }
-.hire-spark { color: #78c28e; animation: hire-twinkle 2.8s ease-in-out infinite; }
+.hire-link { margin-top: 1em; grid-column: 1 / -1; justify-self: center; display: inline-flex; gap: .4rem; align-items: center; padding: .15rem .5rem; text-decoration: none; font-family: var(--font-handwritten), cursive; font-size: 2rem; font-weight: 600; line-height: 1.1; color: #f0f4ef; transition: color .22s ease; }
 .hire-arrow { color: #9eb8a4; transition: transform .25s cubic-bezier(.2,.75,.25,1), color .25s ease; }
 .hire-link:hover, .hire-link:focus-visible { color: #a0edb6; }
 .hire-link:hover .hire-arrow, .hire-link:focus-visible .hire-arrow { transform: translate(3px,-3px); color: #a0edb6; }
 .hire-link:focus-visible { outline: 1px dashed #a0edb6; outline-offset: 3px; }
-@keyframes hire-twinkle { 0%,100% { opacity: .55; transform: scale(.85) rotate(0deg); } 50% { opacity: 1; transform: scale(1.12) rotate(14deg); } }
 @media (max-height: 480px) { .project-window { height: 54px; } .hire-link { font-size: 1.55rem; } }
-@media (prefers-reduced-motion: reduce) { .hire-spark { animation: none; } .hire-arrow { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hire-arrow { transition: none; } }
