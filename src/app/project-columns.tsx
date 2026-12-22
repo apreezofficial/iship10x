@@ -13,14 +13,14 @@ const openSource: Project[] = [
 const work: Project[] = [
   { name: "Edebooking", href: "https://edebooking.com" },
   { name: "yizelearn", href: "https://yizelearn.com" },
-  { name: "difiab", href: "https://difiab.ng" },
-  { name: "sonturk", href: "https://sonturk.ng" },
+  { name: "difiab", href: "https://difiabglobal.com" },
+  { name: "sonturk", href: "https://staging.sonturksupermarket.com" },
   { name: "veloautos", href: "https://veloautos.com" },
   { name: "itrustrapidlogistics", href: "https://itrustrapidlogistics.com" },
   { name: "vidodash", href: "https://vidodash.com" },
   { name: "carswap", href: "https://carswap.ng" },
-  { name: "getjujo", href: "https://getjujo.com" },
-  { name: "15+ more" },
+  { name: "jujo", href: "https://getjujo.com" },
+  { name: "15+ more", href: "https://preciousadedokun.com.ng/projects" },
 ];
 
 function ProjectColumn({ title, projects, reverse = false }: { title: string; projects: Project[]; reverse?: boolean }) {
